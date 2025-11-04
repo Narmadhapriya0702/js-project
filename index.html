@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎬 Movie Explorer + Theater Booking</title>
+<style>
+/* ---------- Global ---------- */
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #fafafa;
+  color: #111;
+  margin: 0;
+  padding: 0;
+}
+h1, h2, h3 {
+  color: #e50914;
+  text-align: center;
+}
+button {
+  background-color: #e50914;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 10px 18px;
+  font-size: 16px;
+  transition: 0.3s;
+}
+button:hover { background-color: #b00610; }
+#controls {
+  text-align: center;
+  padding: 20px;
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+input, select {
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  margin: 5px;
+}
+#status {
+  text-align: center;
+  font-weight: bold;
+  margin-top: 5px;
+}
+
+/* ---------- Movie Cards ---------- */
+#movieContainer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  padding: 20px;
+}
+.movie {
+  width: 200px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  overflow: hidden;
+  transition: transform 0.3s;
+  cursor: pointer;
+}
+.movie:hover { transform: scale(1.05); }
+.movie img { width: 100%; display: block; }
+.movie h3 { margin: 10px; font-size: 18px; color: #111; }
+.movie p { margin: 0 10px 10px; font-size: 14px; }
+
+/* ---------- Movie Details ---------- */
+#movieDetails {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
+#movieDetails img {
+  width: 300px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+.back-btn {
+  margin: 15px;
+}
+#reviewsContainer {
+  max-width: 700px;
+  text-align: left;
+}
+.review {
+  background: #f1f1f1;
+  border-left: 4px solid #e50914;
+  border-radius: 6px;
+  padding: 10px;
+  margin: 8px 0;
+}
+
+/* ---------- Theater Section ---------- */
+#theaterSection {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  background: #111;
+  color: #fff;
+}
+#filterBar {
+  text-align: center;
+  margin-bottom: 20px;
+}
+#filterBar select {
+  background: #222;
+  color: #fff;
+  border: 1px solid #444;
+}
+.theater-card {
+  background: #1c1c1c;
+  border-radius: 12px;
+  padding: 15px;
+  width: 90%;
+  max-width: 700px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+  animation: fadeIn 0.6s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.theater-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.theater-name {
+  font-size: 22px;
+  font-weight: bold;
+  color: #e50914;
+}
+.badge {
+  background: #333;
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  margin: 2px;
+}
+.showtimes {
+  margin-top: 10px;
+}
+.showtime {
+  display: inline-block;
+  background: #222;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 5px;
+  margin: 4px;
+  cursor: pointer;
+  border: 1px solid #444;
+}
+.showtime.available { border-left: 4px solid #28a745; }
+.showtime.filling { border-left: 4px solid #ffc107; }
+.showtime.sold { border-left: 4px solid #dc3545; opacity: 0.6; cursor: not-allowed; }
+
+.amenities {
+  margin-top: 10px;
+}
+.amenity {
+  background: #222;
+  color: #eee;
+  border-radius: 4px;
+  padding: 4px 8px;
+  margin: 2px;
+  display: inline-block;
+  font-size: 12px;
+}
+.map-link {
+  color: #1db954;
+  text-decoration: none;
+  font-weight: bold;
+}
+.map-link:hover { text-decoration: underline; }
+
+/* ---------- Seat Booking Popup ---------- */
+#seatPopup {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  color: #fff;
+  padding: 20px;
+}
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 28px);
+  gap: 6px;
+  margin: 20px;
+}
+.seat {
+  width: 28px; height: 28px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.seat.available { background: #28a745; }
+.seat.selected { background: #ffc107; }
+.seat.booked { background: #dc3545; cursor: not-allowed; }
+#totalPrice {
+  margin-bottom: 15px;
+  font-size: 18px;
+  color: #1db954;
+}
+
+/* ---------- Reviews ---------- */
+#theaterReviews {
+  width: 90%;
+  max-width: 700px;
+  text-align: left;
+  margin-top: 30px;
+}
+#reviewContainer {
+  margin-bottom: 10px;
+}
+.review-item {
+  background: #1c1c1c;
+  border-left: 4px solid #e50914;
+  padding: 8px;
+  border-radius: 6px;
+  margin: 6px 0;
+}
+textarea {
+  width: 100%;
+  padding: 8px;
+  border-radius: 5px;
+  border: none;
+  background: #222;
+  color: #fff;
+  resize: vertical;
+}
+
+/* ---------- Responsive ---------- */
+@media(max-width: 768px){
+  .movie { width: 45%; }
+  .seat-grid { grid-template-columns: repeat(8, 28px); }
+}
+@media(max-width: 480px){
+  .movie { width: 90%; }
+  .theater-card { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====== Header / Controls ====== -->
+<h1>🎬 Movie Explorer</h1>
+<div id="controls">
+  <input type="text" id="searchInput" placeholder="Search for a movie...">
+  <select id="languageSelect">
+    <option value="en-US">English</option>
+    <option value="hi-IN">Hindi</option>
+    <option value="ta-IN">Tamil</option>
+    <option value="te-IN">Telugu</option>
+  </select>
+  <button onclick="searchMovies()">🔍 Search</button>
+  <button onclick="loadPopularMovies()">🔥 Popular</button>
+</div>
+<p id="status"></p>
+
+<!-- ====== Movie List ====== -->
+<div id="movieContainer"></div>
+
+<!-- ====== Movie Details ====== -->
+<div id="movieDetails">
+  <button class="back-btn" onclick="showMovieList()">⬅ Back</button>
+  <h2 id="detailTitle"></h2>
+  <img id="detailPoster" src="">
+  <p>⭐ Rating: <span id="detailRating"></span></p>
+  <p>📅 Release: <span id="detailRelease"></span></p>
+  <p id="detailOverview"></p>
+  <h3>🗣 Reviews</h3>
+  <div id="reviewsContainer"></div>
+  <button class="back-btn" onclick="showTheaterSection()">🎭 Show Nearby Theaters</button>
+</div>
+
+<!-- ====== Theater Section ====== -->
+<div id="theaterSection">
+  <button class="back-btn" onclick="backToMovieDetails()">⬅ Back to Movie</button>
+  <h2>🎭 Nearby Theaters</h2>
+
+  <div id="filterBar">
+    <label>Sort by:</label>
+    <select id="sortSelect" onchange="applySort()">
+      <option value="distance">Distance</option>
+      <option value="rating">Rating</option>
+      <option value="price">Ticket Price</option>
+    </select>
+    <label>Choose Date:</label>
+    <select id="dateSelect" onchange="filterByDate()">
+      <option value="fri">Fri</option>
+      <option value="sat">Sat</option>
+      <option value="sun">Sun</option>
+      <option value="mon">Mon</option>
+    </select>
+  </div>
+
+  <div id="theaterList"></div>
+
+  <!-- User Reviews -->
+  <div id="theaterReviews">
+    <h3>💬 User Reviews</h3>
+    <div id="reviewContainer"></div>
+    <textarea id="userReview" placeholder="Write a review..."></textarea><br>
+    <button onclick="addReview()">➕ Add Review</button>
+  </div>
+</div>
+
+<!-- ====== Seat Booking Popup ====== -->
+<div id="seatPopup">
+  <h2>🎟 Select Your Seats</h2>
+  <div id="seatGrid" class="seat-grid"></div>
+  <p id="totalPrice">Total: $0</p>
+  <button onclick="confirmBooking()">✅ Confirm Booking</button>
+  <button onclick="closeSeatPopup()">❌ Cancel</button>
+</div>
+<script>
+const API_KEY = "d53fd38dd2fe5693b24be8018ee8ebf4";
+const BASE_URL = "https://api.themoviedb.org/3";
+
+let selectedMovie = null;
+let theaters = [];
+let selectedTheater = null;
+let selectedShowtime = null;
+let selectedSeats = [];
+
+// ---------- Load Popular Movies ----------
+function loadPopularMovies() {
+  const status = document.getElementById("status");
+  status.textContent = "Loading popular movies...";
+  document.getElementById("movieDetails").style.display = "none";
+  document.getElementById("theaterSection").style.display = "none";
+  fetch(`${BASE_URL}/movie/popular?api_key=${API_KEY}&language=en-US`)
+    .then(res => res.json())
+    .then(data => {
+      displayMovies(data.results);
+      status.textContent = "";
+    })
+    .catch(() => {
+      status.textContent = "Failed to load movies.";
+    });
+}
+
+// ---------- Search Movies ----------
+function searchMovies() {
+  const searchTerm = document.getElementById("searchInput").value.trim();
+  const language = document.getElementById("languageSelect").value;
+  const status = document.getElementById("status");
+  if (!searchTerm) {
+    alert("Please enter a movie name!");
+    return;
+  }
+  status.textContent = `Searching for "${searchTerm}"...`;
+  fetch(`${BASE_URL}/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(searchTerm)}&language=${language}`)
+    .then(res => res.json())
+    .then(data => {
+      if (data.results.length === 0) {
+        status.textContent = "No movies found.";
+      } else {
+        displayMovies(data.results);
+        status.textContent = "";
+      }
+    })
+    .catch(() => {
+      status.textContent = "Failed to fetch search results.";
+    });
+}
+
+// ---------- Display Movies ----------
+function displayMovies(movies) {
+  const container = document.getElementById("movieContainer");
+  container.innerHTML = "";
+  document.getElementById("movieDetails").style.display = "none";
+  document.getElementById("theaterSection").style.display = "none";
+  container.style.display = "flex";
+
+  movies.forEach(movie => {
+    const poster = movie.poster_path
+      ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+      : "https://via.placeholder.com/200x300?text=No+Image";
+    const div = document.createElement("div");
+    div.className = "movie";
+    div.innerHTML = `
+      <img src="${poster}" alt="${movie.title}">
+      <h3>${movie.title}</h3>
+      <p>⭐ ${movie.vote_average || "N/A"}</p>
+      <p>📅 ${movie.release_date || "Unknown"}</p>
+    `;
+    div.onclick = () => showMovieDetails(movie.id);
+    container.appendChild(div);
+  });
+}
+
+// ---------- Show Movie Details ----------
+function showMovieDetails(id) {
+  document.getElementById("movieContainer").style.display = "none";
+  document.getElementById("movieDetails").style.display = "flex";
+  document.getElementById("status").textContent = "Loading movie details...";
+  fetch(`${BASE_URL}/movie/${id}?api_key=${API_KEY}&language=en-US`)
+    .then(res => res.json())
+    .then(data => {
+      selectedMovie = data;
+      document.getElementById("detailTitle").textContent = data.title;
+      document.getElementById("detailRelease").textContent = data.release_date || "Unknown";
+      document.getElementById("detailRating").textContent = data.vote_average || "N/A";
+      document.getElementById("detailOverview").textContent = data.overview || "No description available.";
+      document.getElementById("detailPoster").src =
+        data.poster_path
+          ? `https://image.tmdb.org/t/p/w500${data.poster_path}`
+          : "https://via.placeholder.com/500x750?text=No+Image";
+      document.getElementById("status").textContent = "";
+    });
+  fetch(`${BASE_URL}/movie/${id}/reviews?api_key=${API_KEY}&language=en-US`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById("reviewsContainer");
+      container.innerHTML = "";
+      if (data.results.length === 0) {
+        container.innerHTML = `<div class="review"><h4>No Reviews Yet</h4></div>`;
+      } else {
+        data.results.forEach(r => {
+          container.innerHTML += `
+            <div class="review">
+              <h4>${r.author}</h4>
+              <p>${r.content.substring(0, 200)}${r.content.length > 200 ? "..." : ""}</p>
+            </div>`;
+        });
+      }
+    });
+}
+
+// ---------- Show Theater Section ----------
+function showTheaterSection() {
+  document.getElementById("movieDetails").style.display = "none";
+  document.getElementById("theaterSection").style.display = "flex";
+  generateTheaters();
+}
+
+// ---------- Generate Mock Theaters ----------
+function generateTheaters() {
+  const theaterList = document.getElementById("theaterList");
+  theaterList.innerHTML = "";
+  theaters = [
+    {
+      name: "PVR Cinemas – Anna Nagar",
+      location: "2.5 km away",
+      contact: "+91 98765 43210",
+      rating: 4.6,
+      priceRange: "$5 - $20",
+      showtimes: [
+        { time: "10:00 AM", status: "available" },
+        { time: "1:30 PM", status: "filling" },
+        { time: "6:45 PM", status: "sold" },
+        { time: "9:30 PM", status: "available" },
+      ],
+      amenities: ["Recliner Seats", "Dolby Atmos", "Food Court", "Parking", "AC Hall"],
+      map: "https://maps.google.com/?q=Anna+Nagar+PVR+Cinemas"
+    },
+    {
+      name: "INOX – Express Avenue",
+      location: "4.1 km away",
+      contact: "+91 91234 56789",
+      rating: 4.3,
+      priceRange: "$6 - $25",
+      showtimes: [
+        { time: "11:00 AM", status: "available" },
+        { time: "3:00 PM", status: "available" },
+        { time: "7:15 PM", status: "filling" },
+      ],
+      amenities: ["3D Screens", "Snacks", "Parking", "Wheelchair Access"],
+      map: "https://maps.google.com/?q=Express+Ave+INOX"
+    },
+    {
+      name: "AGS Cinemas – T Nagar",
+      location: "5.2 km away",
+      contact: "+91 90000 12345",
+      rating: 4.7,
+      priceRange: "$8 - $30",
+      showtimes: [
+        { time: "12:00 PM", status: "available" },
+        { time: "3:30 PM", status: "available" },
+        { time: "8:00 PM", status: "filling" },
+      ],
+      amenities: ["4D Screens", "Recliner Seats", "Dolby Sound", "Parking"],
+      map: "https://maps.google.com/?q=AGS+Cinemas+T+Nagar"
+    }
+  ];
+  theaters.forEach(t => renderTheater(t));
+}
+
+// ---------- Render Theater Card ----------
+function renderTheater(theater) {
+  const list = document.getElementById("theaterList");
+  const card = document.createElement("div");
+  card.className = "theater-card";
+  card.innerHTML = `
+    <div class="theater-header">
+      <div>
+        <div class="theater-name">${theater.name}</div>
+        <p>📍 ${theater.location} | 📞 ${theater.contact}</p>
+        <p>⭐ ${theater.rating} | 💲 ${theater.priceRange}</p>
+      </div>
+      <a href="${theater.map}" target="_blank" class="map-link">🗺️ View on Map</a>
+    </div>
+    <div class="showtimes">${theater.showtimes.map(s => `
+      <span class="showtime ${s.status}" onclick="selectShowtime('${theater.name}','${s.time}','${s.status}')">${s.time}</span>
+    `).join('')}</div>
+    <div class="amenities">
+      ${theater.amenities.map(a => `<span class="amenity">${a}</span>`).join('')}
+    </div>
+  `;
+  list.appendChild(card);
+}
+
+// ---------- Showtime Click ----------
+function selectShowtime(theaterName, time, status) {
+  if (status === "sold") return alert("Sorry, this showtime is sold out!");
+  selectedTheater = theaterName;
+  selectedShowtime = time;
+  openSeatPopup();
+}
+
+// ---------- Seat Popup ----------
+function openSeatPopup() {
+  const popup = document.getElementById("seatPopup");
+  const grid = document.getElementById("seatGrid");
+  popup.style.display = "flex";
+  grid.innerHTML = "";
+  selectedSeats = [];
+  for (let i = 0; i < 60; i++) {
+    const seat = document.createElement("div");
+    seat.className = "seat available";
+    seat.onclick = () => toggleSeat(seat);
+    grid.appendChild(seat);
+  }
+  updateTotal();
+}
+
+function toggleSeat(seat) {
+  if (seat.classList.contains("booked")) return;
+  seat.classList.toggle("selected");
+  updateTotal();
+}
+
+function updateTotal() {
+  const seats = document.querySelectorAll(".seat.selected");
+  const price = 10;
+  const total = seats.length * price;
+  document.getElementById("totalPrice").textContent = `Total: $${total}`;
+}
+
+function confirmBooking() {
+  alert(`🎟 Booking Confirmed!\n${selectedTheater}\n${selectedShowtime}\nEnjoy your movie!`);
+  closeSeatPopup();
+}
+
+function closeSeatPopup() {
+  document.getElementById("seatPopup").style.display = "none";
+}
+
+// ---------- Reviews ----------
+function addReview() {
+  const text = document.getElementById("userReview").value.trim();
+  if (!text) return;
+  const div = document.createElement("div");
+  div.className = "review-item";
+  div.textContent = `💬 ${text}`;
+  document.getElementById("reviewContainer").appendChild(div);
+  document.getElementById("userReview").value = "";
+}
+
+// ---------- Filters ----------
+function applySort() {
+  const val = document.getElementById("sortSelect").value;
+  if (val === "rating") theaters.sort((a,b) => b.rating - a.rating);
+  if (val === "price") theaters.sort((a,b) => parseFloat(a.priceRange.replace(/\D/g,'')) - parseFloat(b.priceRange.replace(/\D/g,'')));
+  if (val === "distance") theaters.sort((a,b) => parseFloat(a.location) - parseFloat(b.location));
+  document.getElementById("theaterList").innerHTML = "";
+  theaters.forEach(t => renderTheater(t));
+}
+
+function filterByDate() {
+  const val = document.getElementById("dateSelect").value;
+  alert(`📅 Showing results for ${val.toUpperCase()}`);
+}
+
+// ---------- Navigation ----------
+function showMovieList() {
+  document.getElementById("movieContainer").style.display = "flex";
+  document.getElementById("movieDetails").style.display = "none";
+  document.getElementById("theaterSection").style.display = "none";
+}
+function backToMovieDetails() {
+  document.getElementById("movieDetails").style.display = "flex";
+  document.getElementById("theaterSection").style.display = "none";
+}
+
+window.onload = loadPopularMovies;
+</script>
+</body>
+</html>
